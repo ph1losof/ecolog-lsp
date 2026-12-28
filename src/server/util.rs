@@ -58,18 +58,28 @@ pub async fn safe_get_for_file(
     }
 }
 
+pub async fn try_all_for_file(
+    core: &Arc<abundantis::Abundantis>,
+    file_path: &std::path::Path,
+) -> Result<Vec<std::sync::Arc<abundantis::ResolvedVariable>>, String> {
+    match tokio::time::timeout(RESOLUTION_TIMEOUT, core.all_for_file(file_path)).await {
+        Ok(Ok(result)) => Ok(result),
+        Ok(Err(e)) => Err(format!("Failed to resolve environment variables: {}", e)),
+        Err(_) => Err(format!(
+            "Timed out after {:?} while resolving environment variables",
+            RESOLUTION_TIMEOUT
+        )),
+    }
+}
+
 pub async fn safe_all_for_file(
     core: &Arc<abundantis::Abundantis>,
     file_path: &std::path::Path,
 ) -> Vec<std::sync::Arc<abundantis::ResolvedVariable>> {
-    match tokio::time::timeout(RESOLUTION_TIMEOUT, core.all_for_file(file_path)).await {
-        Ok(Ok(result)) => result,
-        Ok(Err(e)) => {
-            tracing::warn!("all_for_file error: {}", e);
-            Vec::new()
-        }
-        Err(_) => {
-            tracing::error!("all_for_file timeout after {:?}", RESOLUTION_TIMEOUT);
+    match try_all_for_file(core, file_path).await {
+        Ok(result) => result,
+        Err(e) => {
+            tracing::warn!("safe_all_for_file: {}", e);
             Vec::new()
         }
     }
