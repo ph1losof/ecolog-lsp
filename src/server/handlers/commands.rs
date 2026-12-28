@@ -65,7 +65,8 @@ async fn handle_execute_command_inner(
             let root = crate::server::util::get_workspace_root(&state.core.workspace).await;
 
             let resolve_path = file_path.as_ref().unwrap_or(&root);
-            let vars = match crate::server::util::try_all_for_file(&state.core, resolve_path).await {
+            let vars = match crate::server::util::try_all_for_file(&state.core, resolve_path).await
+            {
                 Ok(vars) => vars,
                 Err(error) => return Some(json!({ "error": error })),
             };
